@@ -1,5 +1,3 @@
-"""Operações CRUD da coleção 'fornecedor' no MongoDB com validação e integridade referencial."""
-
 from controller.controller_compra import (
     existe_documento,
     inteiro_positivo,
@@ -22,19 +20,27 @@ class ControllerFornecedor:
         return existe_documento(self.banco, self.COLECAO, "id_fornecedor", id_fornecedor)
 
     @staticmethod
-    def _validar(fornecedor: Fornecedor) -> dict:
+    def _texto(valor, campo: str) -> str:
+        if valor is None:
+            return ""
+        if not isinstance(valor, str):
+            raise ValueError(f"{campo} deve ser um texto.")
+        return valor.strip()
+
+    @classmethod
+    def _validar(cls, fornecedor: Fornecedor) -> dict:
         if not isinstance(fornecedor, Fornecedor):
             raise ValueError("Informe um objeto Fornecedor.")
-        nome = (fornecedor.get_nome() or "").strip()
+        nome = cls._texto(fornecedor.get_nome(), "Nome")
         if not nome or len(nome) > 120:
             raise ValueError("O nome do fornecedor deve ter entre 1 e 120 caracteres.")
-        cnpj = (fornecedor.get_cnpj() or "").strip()
+        cnpj = cls._texto(fornecedor.get_cnpj(), "CNPJ")
         if not cnpj or len(cnpj) > 14:
             raise ValueError("O CNPJ deve ser informado com até 14 caracteres.")
-        telefone = (fornecedor.get_telefone() or "").strip() or None
+        telefone = cls._texto(fornecedor.get_telefone(), "Telefone") or None
         if telefone and len(telefone) > 20:
             raise ValueError("O telefone deve ter no máximo 20 caracteres.")
-        email = (fornecedor.get_email() or "").strip() or None
+        email = cls._texto(fornecedor.get_email(), "Email") or None
         if email and len(email) > 120:
             raise ValueError("O email deve ter no máximo 120 caracteres.")
         return {
@@ -64,6 +70,8 @@ class ControllerFornecedor:
         codigo = self.banco.obter_proximo_id(self.COLECAO, "id_fornecedor")
         try:
             db = self.banco.conectar()
+            if db[self.COLECAO].find_one({"id_fornecedor": codigo}):
+                raise ValueError("Ja existe um fornecedor com o ID gerado.")
             if db[self.COLECAO].find_one({"cnpj": dados["cnpj"]}):
                 raise ValueError(f"Ja existe um fornecedor cadastrado com o CNPJ {dados['cnpj']}.")
             db[self.COLECAO].insert_one({"id_fornecedor": codigo, **dados})
