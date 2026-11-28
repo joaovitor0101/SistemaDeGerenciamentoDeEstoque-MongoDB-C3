@@ -1,7 +1,6 @@
 import os
 import time
 
-# Menus do Sistema (Item 6.a do Edital C3 - MongoDB)
 MENU_PRINCIPAL = """|                      MENU PRINCIPAL                      |
 ============================================================
 1 - Relatórios
@@ -14,7 +13,7 @@ Escolha uma opção: """
 
 MENU_ENTIDADES = """
 ============================================================
-|                    MENU DE COLEÇÕES                      |
+|                     MENU DE COLEÇÕES                     |
 ============================================================
 1 - FORNECEDOR
 2 - PRODUTO
@@ -46,7 +45,7 @@ def clear_console(wait_time: int = 1):
     """
     if wait_time > 0:
         time.sleep(wait_time)
-    if os.name == 'posix':
-        os.system('clear')
+    if os.name == "posix":
+        os.system("clear")
     else:
-        os.system('cls')
+        os.system("cls")

@@ -1,5 +1,8 @@
 """Tela inicial do Sistema de Gerenciamento de Estoque (MongoDB)."""
 
+from pathlib import Path
+import sys
+
 
 class SplashScreen:
     """Exibe os dados do projeto e as contagens de documentos das coleções no MongoDB."""
@@ -25,6 +28,21 @@ class SplashScreen:
             erros["CONEXAO"] = "conexão MongoDB compartilhada não fornecida"
             return contagens, erros
 
+        if hasattr(self.conexao, "conectar"):
+            try:
+                db = self.conexao.conectar()
+                for colecao in self.COLECOES:
+                    try:
+                        contagens[colecao.upper()] = int(db[colecao].count_documents({}))
+                    except Exception as erro:
+                        erros[colecao.upper()] = str(erro)
+            except Exception as erro:
+                erros["CONEXAO"] = str(erro)
+            finally:
+                if hasattr(self.conexao, "desconectar"):
+                    self.conexao.desconectar()
+            return contagens, erros
+
         if hasattr(self.conexao, "contar_documentos"):
             for colecao in self.COLECOES:
                 try:
@@ -33,19 +51,7 @@ class SplashScreen:
                     erros[colecao.upper()] = str(erro)
             return contagens, erros
 
-        try:
-            db = self.conexao.conectar()
-            for colecao in self.COLECOES:
-                try:
-                    contagens[colecao.upper()] = int(db[colecao].count_documents({}))
-                except Exception as erro:
-                    erros[colecao.upper()] = str(erro)
-        except Exception as erro:
-            erros["CONEXAO"] = str(erro)
-        finally:
-            if hasattr(self.conexao, "desconectar"):
-                self.conexao.desconectar()
-
+        erros["CONEXAO"] = "objeto de conexão MongoDB inválido"
         return contagens, erros
 
     def get_updated_screen(self):
@@ -88,4 +94,11 @@ class SplashScreen:
 
 
 if __name__ == "__main__":
-    print(SplashScreen().get_updated_screen())
+    DIRETORIO_SRC = Path(__file__).resolve().parent.parent
+    if str(DIRETORIO_SRC) not in sys.path:
+        sys.path.insert(0, str(DIRETORIO_SRC))
+
+    from conexion.mongo_queries import ConexaoMongo
+
+    conexao_mongo = ConexaoMongo(permite_escrita=False)
+    print(SplashScreen(conexao=conexao_mongo).get_updated_screen())
