@@ -1,5 +1,3 @@
-"""Operações CRUD da coleção 'produto' no MongoDB com validação e integridade referencial."""
-
 from controller.controller_compra import (
     existe_documento,
     inteiro_nao_negativo,
@@ -24,13 +22,21 @@ class ControllerProduto:
         return existe_documento(self.banco, self.COLECAO, "id_produto", id_produto)
 
     @staticmethod
-    def _validar(produto: Produto) -> dict:
+    def _texto(valor, campo: str) -> str:
+        if valor is None:
+            return ""
+        if not isinstance(valor, str):
+            raise ValueError(f"{campo} deve ser um texto.")
+        return valor.strip()
+
+    @classmethod
+    def _validar(cls, produto: Produto) -> dict:
         if not isinstance(produto, Produto):
             raise ValueError("Informe um objeto Produto.")
-        nome = (produto.get_nome() or "").strip()
+        nome = cls._texto(produto.get_nome(), "Nome")
         if not nome or len(nome) > 120:
             raise ValueError("O nome do produto deve ter entre 1 e 120 caracteres.")
-        descricao = (produto.get_descricao() or "").strip() or None
+        descricao = cls._texto(produto.get_descricao(), "Descricao") or None
         if descricao and len(descricao) > 255:
             raise ValueError("A descricao do produto deve ter no maximo 255 caracteres.")
         preco = validar_decimal_positivo(produto.get_preco_venda(), "Preco de venda")
@@ -64,6 +70,8 @@ class ControllerProduto:
         codigo = self.banco.obter_proximo_id(self.COLECAO, "id_produto")
         try:
             db = self.banco.conectar()
+            if db[self.COLECAO].find_one({"id_produto": codigo}):
+                raise ValueError("Ja existe um produto com o ID gerado.")
             db[self.COLECAO].insert_one({"id_produto": codigo, **dados})
         finally:
             self.banco.desconectar()
