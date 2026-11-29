@@ -88,3 +88,18 @@ unset RUN_MONGO_INTEGRATION MONGO_TEST_URI
 Os testes reais criam um banco com nome exclusivo iniciado por `teste_c3_parte3_`, inserem seus próprios documentos e removem somente esse banco ao terminar. O usuário da conexão precisa de permissão para criar e remover esse banco temporário. Não é necessário executar o script de migração nem recriar as coleções de trabalho para rodar esses testes.
 
 A checagem adicional de ID evita inserir um ID já presente no momento da consulta. A estratégia compartilhada de geração por `$max + 1` permanece a do grupo e não assegura unicidade em inclusões simultâneas. A conexão, a migração, os controllers de fornecedor e produto e o menu não foram alterados nesta revisão. Após a validação na VM, o integrante autorizou criar o commit e enviar estes quatro arquivos ao repositório do grupo.
+
+---
+
+## 6. Parte 6 — Fluxo principal com `ConexaoMongo`, documentação Linux e registro de prompts
+
+- **Fonte / Ferramenta:** Claude (Anthropic).
+- **Data da consulta:** 28/11/2026.
+- **Integrante:** João Vitor Gnocchi da Cunha (`JoaoGnocchi5`).
+- **Prompt Utilizado:**
+  > *"Adapte o fluxo principal (`principal.py`) para usar `ConexaoMongo` em todas as operações, atualize a documentação de execução em Linux (README.md) e registre os prompts utilizados (PROMPTS.md)."*
+- **Aplicação pelo Grupo:**
+  - Revisamos `src/principal.py`, confirmando que inserção, remoção, atualização e relatórios usam a mesma instância de `ConexaoMongo` (repassada aos controllers, ao `Relatorio` e à `SplashScreen`).
+  - Acrescentamos funções auxiliares de leitura (`ler_inteiro`, `ler_decimal` e `ler_data`) que exibem mensagens claras quando o usuário digita um valor inválido, e o tratamento de `Ctrl+C` para encerrar o programa sem exibir traceback.
+  - Reescrevemos a seção de execução no Linux do `README.md`, incluindo pré-requisitos, verificação do MongoDB, variáveis de ambiente de conexão (`MONGO_HOST`, `MONGO_PORT`, `MONGO_DB`, `MONGO_USER`, `MONGO_PASSWORD`, `MONGO_URI`), execução dos testes e tabela de problemas comuns.
+- **Validação:** o arquivo `principal.py` foi verificado com `python3 -m py_compile`. O menu interativo completo **não** foi executado contra um MongoDB real nesta etapa; a validação final deve ser feita pelo integrante na VM.
