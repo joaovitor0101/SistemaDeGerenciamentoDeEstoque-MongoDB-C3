@@ -45,7 +45,27 @@ def formatar_data(valor) -> str:
 
 
 def ler_decimal(texto_input: str) -> float:
-    return float(texto_input.strip().replace(",", "."))
+    """Converte texto em número decimal aceitando vírgula ou ponto (ex: 59,90 ou 59.90)."""
+    try:
+        return float(texto_input.strip().replace(",", "."))
+    except ValueError:
+        raise ValueError("Valor numérico inválido. Use o formato 59.90 ou 59,90.")
+
+
+def ler_inteiro(texto_input: str) -> int:
+    """Converte texto em inteiro, com mensagem de erro amigável para o usuário."""
+    try:
+        return int(texto_input.strip())
+    except ValueError:
+        raise ValueError("Valor inválido. Informe um número inteiro.")
+
+
+def ler_data(texto_input: str) -> date:
+    """Converte texto no formato DD/MM/AAAA em date."""
+    try:
+        return datetime.strptime(texto_input.strip(), "%d/%m/%Y").date()
+    except ValueError:
+        raise ValueError("Data inválida. Use o formato DD/MM/AAAA.")
 
 
 def perguntar_continuar(acao: str) -> bool:
@@ -108,8 +128,8 @@ def menu_inserir(ctrl_fornecedor, ctrl_produto, ctrl_compra, ctrl_item_compra):
                 nome = input("Nome do Produto (obrigatório): ").strip()
                 descricao = input("Descrição (opcional): ").strip() or None
                 preco_venda = ler_decimal(input("Preço de Venda (ex: 59.90): "))
-                estoque_atual = int(input("Estoque Atual (inteiro): ").strip())
-                estoque_minimo = int(input("Estoque Mínimo (inteiro): ").strip())
+                estoque_atual = ler_inteiro(input("Estoque Atual (inteiro): "))
+                estoque_minimo = ler_inteiro(input("Estoque Mínimo (inteiro): "))
 
                 novo_produto = Produto(None, nome, descricao, preco_venda, estoque_atual, estoque_minimo)
                 inserido = ctrl_produto.inserir(novo_produto)
@@ -121,14 +141,14 @@ def menu_inserir(ctrl_fornecedor, ctrl_produto, ctrl_compra, ctrl_item_compra):
                     print("Cadastre ao menos um fornecedor antes de registrar uma compra.")
                 else:
                     print("\n--- Inserir Nova Compra ---")
-                    id_fornecedor = int(input("ID do Fornecedor: ").strip())
+                    id_fornecedor = ler_inteiro(input("ID do Fornecedor: "))
                     fornecedor = ctrl_fornecedor.buscar(id_fornecedor)
                     if not fornecedor:
                         print("Fornecedor não encontrado.")
                     else:
                         data_str = input("Data da compra (DD/MM/AAAA) [Enter para hoje]: ").strip()
                         data_compra = (
-                            datetime.strptime(data_str, "%d/%m/%Y").date()
+                            ler_data(data_str)
                             if data_str else date.today()
                         )
                         status = input("Status (ex: PENDENTE, CONCLUIDA - até 12 caracteres): ").strip()
@@ -145,17 +165,17 @@ def menu_inserir(ctrl_fornecedor, ctrl_produto, ctrl_compra, ctrl_item_compra):
                     print("É necessário ter ao menos uma Compra e um Produto cadastrados.")
                 else:
                     print("\n--- Inserir Novo Item de Compra ---")
-                    id_compra = int(input("ID da Compra: ").strip())
+                    id_compra = ler_inteiro(input("ID da Compra: "))
                     compra = ctrl_compra.buscar(id_compra)
                     if not compra:
                         print("Compra não encontrada.")
                     else:
-                        id_produto = int(input("ID do Produto: ").strip())
+                        id_produto = ler_inteiro(input("ID do Produto: "))
                         produto = ctrl_produto.buscar(id_produto)
                         if not produto:
                             print("Produto não encontrado.")
                         else:
-                            quantidade = int(input("Quantidade comprada (inteiro positivo): ").strip())
+                            quantidade = ler_inteiro(input("Quantidade comprada (inteiro positivo): "))
                             preco_unitario = ler_decimal(input("Preço Unitário de compra (ex: 35.00): "))
 
                             novo_item = ItemCompra(None, compra, produto, quantidade, preco_unitario)
@@ -184,7 +204,7 @@ def menu_remover(ctrl_fornecedor, ctrl_produto, ctrl_compra, ctrl_item_compra):
         try:
             if opcao_remover == '1':
                 if exibir_registros(ctrl_fornecedor.listar(), "Fornecedores Cadastrados"):
-                    id_f = int(input("\nInforme o ID do Fornecedor que deseja remover: ").strip())
+                    id_f = ler_inteiro(input("\nInforme o ID do Fornecedor que deseja remover: "))
                     fornecedor = ctrl_fornecedor.buscar(id_f)
                     if not fornecedor:
                         print("Fornecedor não encontrado.")
@@ -222,7 +242,7 @@ def menu_remover(ctrl_fornecedor, ctrl_produto, ctrl_compra, ctrl_item_compra):
 
             elif opcao_remover == '2':
                 if exibir_registros(ctrl_produto.listar(), "Produtos Cadastrados"):
-                    id_p = int(input("\nInforme o ID do Produto que deseja remover: ").strip())
+                    id_p = ler_inteiro(input("\nInforme o ID do Produto que deseja remover: "))
                     produto = ctrl_produto.buscar(id_p)
                     if not produto:
                         print("Produto não encontrado.")
@@ -258,7 +278,7 @@ def menu_remover(ctrl_fornecedor, ctrl_produto, ctrl_compra, ctrl_item_compra):
 
             elif opcao_remover == '3':
                 if exibir_registros(ctrl_compra.listar(), "Compras Cadastradas"):
-                    id_c = int(input("\nInforme o ID da Compra que deseja remover: ").strip())
+                    id_c = ler_inteiro(input("\nInforme o ID da Compra que deseja remover: "))
                     compra = ctrl_compra.buscar(id_c)
                     if not compra:
                         print("Compra não encontrada.")
@@ -294,7 +314,7 @@ def menu_remover(ctrl_fornecedor, ctrl_produto, ctrl_compra, ctrl_item_compra):
 
             elif opcao_remover == '4':
                 if exibir_registros(ctrl_item_compra.listar(), "Itens de Compra Cadastrados"):
-                    id_i = int(input("\nInforme o ID do Item de Compra que deseja remover: ").strip())
+                    id_i = ler_inteiro(input("\nInforme o ID do Item de Compra que deseja remover: "))
                     item = ctrl_item_compra.buscar(id_i)
                     if not item:
                         print("Item de compra não encontrado.")
@@ -329,7 +349,7 @@ def menu_atualizar(ctrl_fornecedor, ctrl_produto, ctrl_compra, ctrl_item_compra)
         try:
             if opcao_atualizar == '1':
                 if exibir_registros(ctrl_fornecedor.listar(), "Fornecedores Cadastrados"):
-                    id_f = int(input("\nInforme o ID do Fornecedor que deseja atualizar: ").strip())
+                    id_f = ler_inteiro(input("\nInforme o ID do Fornecedor que deseja atualizar: "))
                     f_atual = ctrl_fornecedor.buscar(id_f)
                     if f_atual:
                         print("(Pressione Enter em um campo caso queira manter o valor atual)")
@@ -352,7 +372,7 @@ def menu_atualizar(ctrl_fornecedor, ctrl_produto, ctrl_compra, ctrl_item_compra)
 
             elif opcao_atualizar == '2':
                 if exibir_registros(ctrl_produto.listar(), "Produtos Cadastrados"):
-                    id_p = int(input("\nInforme o ID do Produto que deseja atualizar: ").strip())
+                    id_p = ler_inteiro(input("\nInforme o ID do Produto que deseja atualizar: "))
                     p_atual = ctrl_produto.buscar(id_p)
                     if p_atual:
                         print("(Pressione Enter em um campo caso queira manter o valor atual)")
@@ -362,9 +382,9 @@ def menu_atualizar(ctrl_fornecedor, ctrl_produto, ctrl_compra, ctrl_item_compra)
                         preco_str = input(f"Preço de Venda ({p_atual.get_preco_venda():.2f}): ").strip()
                         preco = ler_decimal(preco_str) if preco_str else p_atual.get_preco_venda()
                         est_str = input(f"Estoque Atual ({p_atual.get_estoque_atual()}): ").strip()
-                        estoque = int(est_str) if est_str else p_atual.get_estoque_atual()
+                        estoque = ler_inteiro(est_str) if est_str else p_atual.get_estoque_atual()
                         min_str = input(f"Estoque Mínimo ({p_atual.get_estoque_minimo()}): ").strip()
-                        minimo = int(min_str) if min_str else p_atual.get_estoque_minimo()
+                        minimo = ler_inteiro(min_str) if min_str else p_atual.get_estoque_minimo()
 
                         p_atual.set_nome(nome)
                         p_atual.set_descricao(descricao)
@@ -380,14 +400,14 @@ def menu_atualizar(ctrl_fornecedor, ctrl_produto, ctrl_compra, ctrl_item_compra)
 
             elif opcao_atualizar == '3':
                 if exibir_registros(ctrl_compra.listar(), "Compras Cadastradas"):
-                    id_c = int(input("\nInforme o ID da Compra que deseja atualizar: ").strip())
+                    id_c = ler_inteiro(input("\nInforme o ID da Compra que deseja atualizar: "))
                     c_atual = ctrl_compra.buscar(id_c)
                     if c_atual:
                         exibir_registros(ctrl_fornecedor.listar(), "Fornecedores Disponíveis")
                         print("(Pressione Enter em um campo caso queira manter o valor atual)")
                         id_forn_atual = c_atual.get_fornecedor().get_id_fornecedor()
                         forn_str = input(f"ID do Fornecedor ({id_forn_atual}): ").strip()
-                        id_fornecedor = int(forn_str) if forn_str else id_forn_atual
+                        id_fornecedor = ler_inteiro(forn_str) if forn_str else id_forn_atual
                         fornecedor = ctrl_fornecedor.buscar(id_fornecedor)
 
                         if not fornecedor:
@@ -396,7 +416,7 @@ def menu_atualizar(ctrl_fornecedor, ctrl_produto, ctrl_compra, ctrl_item_compra)
                             data_atual_fmt = formatar_data(c_atual.get_data_compra())
                             data_str = input(f"Data da Compra DD/MM/AAAA ({data_atual_fmt}): ").strip()
                             data_compra = (
-                                datetime.strptime(data_str, "%d/%m/%Y").date()
+                                ler_data(data_str)
                                 if data_str else c_atual.get_data_compra()
                             )
                             status = input(f"Status ({c_atual.get_status()}): ").strip() or c_atual.get_status()
@@ -413,7 +433,7 @@ def menu_atualizar(ctrl_fornecedor, ctrl_produto, ctrl_compra, ctrl_item_compra)
 
             elif opcao_atualizar == '4':
                 if exibir_registros(ctrl_item_compra.listar(), "Itens de Compra Cadastrados"):
-                    id_i = int(input("\nInforme o ID do Item que deseja atualizar: ").strip())
+                    id_i = ler_inteiro(input("\nInforme o ID do Item que deseja atualizar: "))
                     i_atual = ctrl_item_compra.buscar(id_i)
                     if i_atual:
                         print("(Pressione Enter em um campo caso queira manter o valor atual)")
@@ -421,9 +441,9 @@ def menu_atualizar(ctrl_fornecedor, ctrl_produto, ctrl_compra, ctrl_item_compra)
                         id_p_atual = i_atual.get_produto().get_id_produto()
 
                         comp_str = input(f"ID da Compra ({id_c_atual}): ").strip()
-                        id_compra = int(comp_str) if comp_str else id_c_atual
+                        id_compra = ler_inteiro(comp_str) if comp_str else id_c_atual
                         prod_str = input(f"ID do Produto ({id_p_atual}): ").strip()
-                        id_produto = int(prod_str) if prod_str else id_p_atual
+                        id_produto = ler_inteiro(prod_str) if prod_str else id_p_atual
 
                         compra = ctrl_compra.buscar(id_compra)
                         produto = ctrl_produto.buscar(id_produto)
@@ -434,7 +454,7 @@ def menu_atualizar(ctrl_fornecedor, ctrl_produto, ctrl_compra, ctrl_item_compra)
                             print("Produto informado não existe.")
                         else:
                             qtd_str = input(f"Quantidade ({i_atual.get_quantidade()}): ").strip()
-                            qtd = int(qtd_str) if qtd_str else i_atual.get_quantidade()
+                            qtd = ler_inteiro(qtd_str) if qtd_str else i_atual.get_quantidade()
                             preco_atual = float(i_atual.get_preco_unitario())
                             preco_str = input(f"Preço Unitário ({preco_atual:.2f}): ").strip()
                             preco = ler_decimal(preco_str) if preco_str else i_atual.get_preco_unitario()
@@ -514,4 +534,8 @@ def run():
 
 
 if __name__ == "__main__":
-    run()
+    try:
+        run()
+    except KeyboardInterrupt:
+        print("\n\nSistema encerrado pelo usuário (Ctrl+C). Até logo!")
+        sys.exit(0)
