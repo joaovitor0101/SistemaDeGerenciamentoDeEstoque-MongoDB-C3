@@ -49,21 +49,29 @@ class ConexaoMongo:
         uris = []
         if self.usuario and self.senha:
             u = quote_plus(self.usuario)
-            for s in (self.senha, "lab@Database2025", "labDatabase2022"):
-                uri = f"mongodb://{u}:{quote_plus(s)}@{self.host}:{self.porta}/"
-                if uri not in uris:
-                    uris.append(uri)
+            for s in (self.senha, "labDatabase2022", "lab@Database2025"):
+                for sufixo in ("/", f"/{self.nome_banco}"):
+                    uri = f"mongodb://{u}:{quote_plus(s)}@{self.host}:{self.porta}{sufixo}"
+                    if uri not in uris:
+                        uris.append(uri)
         uris.append(f"mongodb://{self.host}:{self.porta}/")
         return uris
 
     def conectar(self):
         """Abre a conexão com o MongoDB e retorna a referência do banco (self.db)."""
+        if self._uri_validada:
+            self.mongo_client = pymongo.MongoClient(
+                self._uri_validada, serverSelectionTimeoutMS=4000
+            )
+            self.db = self.mongo_client[self.nome_banco]
+            return self.db
+
         ultimo_erro = None
         for uri in self._candidatos_uri():
             cliente = pymongo.MongoClient(uri, serverSelectionTimeoutMS=4000)
             try:
                 db = cliente[self.nome_banco]
-                # Valida autenticação e conectividade imediatamente
+                # Valida autenticação e conectividade na primeira conexão
                 db.list_collection_names()
                 self._uri_validada = uri
                 self.mongo_client = cliente

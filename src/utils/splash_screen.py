@@ -10,7 +10,7 @@ class SplashScreen:
     COLECOES = ("fornecedor", "produto", "compra", "item_compra")
     INTEGRANTES = (
         "Arthur Gava Calil",
-        "André Luiz Alves Bofonha",
+        "André Luiz Alves Bolonha",
         "Miguel Gomes",
         "Kawan Wendler Goldner",
         "João Vitor Gnocchi da Cunha",

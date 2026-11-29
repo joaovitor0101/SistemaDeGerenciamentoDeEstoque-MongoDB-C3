@@ -79,6 +79,11 @@ def _avaliar_expr(doc: dict, expr):
     if "$round" in expr:
         alvo, casas = expr["$round"]
         return round(float(_avaliar_expr(doc, alvo) or 0), casas)
+    if "$setDifference" in expr:
+        base, remover = expr["$setDifference"]
+        lista_base = _avaliar_expr(doc, base) or []
+        lista_remover = _avaliar_expr(doc, remover) or []
+        return [item for item in lista_base if item not in lista_remover]
     if "$size" in expr:
         lista = _avaliar_expr(doc, expr["$size"]) or []
         return len(lista)
@@ -393,8 +398,13 @@ class ControllersMongoTest(unittest.TestCase):
         self.compras.excluir(compra.get_id_compra())
 
     def test_splash_screen_e_seis_relatorios_mongodb(self):
-        compra = self.compra()
-        self.itens.inserir(ItemCompra(None, compra, Produto(1), 5, 8.00))
+        self.fornecedores.inserir(
+            Fornecedor(None, "Fornecedor Sem Compras", "11223344000155", None, None)
+        )
+        compra1 = self.compra()
+        compra2 = self.compra()
+        self.itens.inserir(ItemCompra(None, compra1, Produto(1), 5, 8.00))
+        self.itens.inserir(ItemCompra(None, compra2, Produto(1), 2, 10.00))
 
         tela = SplashScreen(conexao=self.banco).get_updated_screen()
         self.assertIn("COM DOCUMENTOS", tela)
@@ -413,11 +423,12 @@ class ControllersMongoTest(unittest.TestCase):
         relatorio.get_relatorio_compras()
         texto_relatorios = saida.getvalue()
         self.assertIn("Fornecedor teste", texto_relatorios)
+        self.assertIn("Fornecedor Sem Compras", texto_relatorios)
         self.assertIn("Produto teste", texto_relatorios)
         self.assertIn("12345678000199", texto_relatorios)
         self.assertIn("Descricao inicial", texto_relatorios)
         self.assertIn("PENDENTE", texto_relatorios)
-        self.assertIn("40", texto_relatorios)
+        self.assertIn("60", texto_relatorios)
 
     def test_rejeita_referencias_inexistentes(self):
         with self.assertRaisesRegex(ValueError, "Fornecedor nao encontrado"):

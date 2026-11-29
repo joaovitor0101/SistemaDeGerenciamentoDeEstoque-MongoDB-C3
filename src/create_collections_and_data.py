@@ -4,19 +4,24 @@ Atende ao Item 4 (migração a partir das tabelas do Oracle) e Item 5 do edital.
 """
 
 from datetime import date, datetime
+import math
+import os
 import sys
 from pathlib import Path
 
 DIRETORIO_SRC = Path(__file__).resolve().parent
+DIRETORIO_RAIZ = DIRETORIO_SRC.parent
 if str(DIRETORIO_SRC) not in sys.path:
     sys.path.insert(0, str(DIRETORIO_SRC))
+if str(DIRETORIO_RAIZ) not in sys.path:
+    sys.path.insert(0, str(DIRETORIO_RAIZ))
 
 from conexion.mongo_queries import ConexaoMongo
 from conexion.oracle_queries import ConexaoOracle
 
 COLECOES = ("fornecedor", "produto", "compra", "item_compra")
 
-# Carga inicial padrão caso o banco Oracle ainda não tenha sido populado
+# Carga inicial padrão caso o banco Oracle não esteja ativo no momento
 DADOS_INICIAIS_PADRAO = {
     "fornecedor": [
         {
@@ -117,6 +122,18 @@ DADOS_INICIAIS_PADRAO = {
 }
 
 
+def _texto_opcional(valor):
+    """Converte NULL/NaN vindos de DataFrame do Pandas em None e limpa espaços."""
+    if valor is None:
+        return None
+    if isinstance(valor, float) and math.isnan(valor):
+        return None
+    texto = str(valor).strip()
+    if not texto or texto.lower() == "nan":
+        return None
+    return texto
+
+
 def criar_colecoes(mongo: ConexaoMongo, recriar_se_existir: bool = True):
     """Cria as 4 coleções no MongoDB (apagando versões anteriores se recriar_se_existir=True)."""
     print("\n=== [1/3] CRIANDO COLEÇÕES NO MONGODB ===")
@@ -145,14 +162,14 @@ def _normalizar_documento(colecao: str, doc: dict) -> dict:
             "id_fornecedor": int(doc["id_fornecedor"]),
             "nome": str(doc["nome"]).strip(),
             "cnpj": str(doc["cnpj"]).strip(),
-            "telefone": str(doc["telefone"]).strip() if doc.get("telefone") is not None else None,
-            "email": str(doc["email"]).strip() if doc.get("email") is not None else None,
+            "telefone": _texto_opcional(doc.get("telefone")),
+            "email": _texto_opcional(doc.get("email")),
         }
     if colecao == "produto":
         return {
             "id_produto": int(doc["id_produto"]),
             "nome": str(doc["nome"]).strip(),
-            "descricao": str(doc["descricao"]).strip() if doc.get("descricao") is not None else None,
+            "descricao": _texto_opcional(doc.get("descricao")),
             "preco_venda": round(float(doc["preco_venda"]), 2),
             "estoque_atual": int(doc["estoque_atual"]),
             "estoque_minimo": int(doc["estoque_minimo"]),
@@ -162,7 +179,7 @@ def _normalizar_documento(colecao: str, doc: dict) -> dict:
         if isinstance(valor_data, (datetime, date)):
             data_str = valor_data.strftime("%Y-%m-%d")
         else:
-            data_str = str(valor_data)[:10]
+            data_str = str(valor_data).strip()[:10]
         return {
             "id_compra": int(doc["id_compra"]),
             "id_fornecedor": int(doc["id_fornecedor"]),
@@ -184,13 +201,28 @@ def extrair_dados_do_oracle() -> dict:
     """
     Item 4 (I e II): Conecta ao banco relacional Oracle e extrai os registros
     pré-cadastrados das tabelas FORNECEDOR, PRODUTO, COMPRA e ITEM_COMPRA.
+    Caso o Oracle esteja conectado mas as tabelas da C2 ainda não tenham sido criadas,
+    cria e popula as tabelas automaticamente antes de extrair.
     """
-    oracle = ConexaoOracle(permite_escrita=False)
+    oracle = ConexaoOracle(permite_escrita=True)
+    try:
+        oracle.consultar("SELECT COUNT(1) total FROM FORNECEDOR")
+    except Exception as erro:
+        if "ORA-00942" in str(erro):
+            print("[INFO] Tabelas da C2 ainda não existiam no Oracle; criando estrutura inicial no Oracle...")
+            from create_tables_and_records import criar_estrutura_banco, inserir_dados_iniciais
+            caminho_ddl = os.path.join(str(DIRETORIO_RAIZ), "sql", "create_tables_estoque.sql")
+            caminho_dml = os.path.join(str(DIRETORIO_RAIZ), "sql", "inserting_samples_estoque.sql")
+            criar_estrutura_banco(oracle, caminho_ddl)
+            inserir_dados_iniciais(oracle, caminho_dml)
+        else:
+            raise
+
     dados_extraidos = {}
     for colecao in COLECOES:
         tabela_oracle = colecao.upper()
         df = oracle.consultar(f"SELECT * FROM {tabela_oracle} ORDER BY 1")
-        registros = df.where(df.notna(), None).to_dict(orient="records")
+        registros = df.to_dict(orient="records")
         dados_extraidos[colecao] = [_normalizar_documento(colecao, r) for r in registros]
     return dados_extraidos
 
@@ -198,7 +230,7 @@ def extrair_dados_do_oracle() -> dict:
 def migrar_e_inserir_documentos(mongo: ConexaoMongo):
     """
     Tenta extrair os registros das tabelas do Oracle (Item 4 do Edital).
-    Caso o Oracle não esteja ativo ou as tabelas ainda não existam, utiliza a carga inicial padrão.
+    Caso o Oracle não esteja ativo, utiliza a carga inicial padrão (Item 5).
     """
     print("\n=== [2/3] EXTRAINDO DADOS DO ORACLE E INSERINDO NO MONGODB ===")
     try:
@@ -210,7 +242,7 @@ def migrar_e_inserir_documentos(mongo: ConexaoMongo):
         else:
             print("[OK] Dados extraídos com sucesso diretamente do banco relacional Oracle!")
     except Exception as erro:
-        print(f"[AVISO] Oracle indisponível ou sem tabelas criadas ({erro}).")
+        print(f"[AVISO] Serviço Oracle indisponível no momento ({erro}).")
         print("[INFO] Inserindo os documentos iniciais do projeto diretamente no MongoDB...")
         dados = DADOS_INICIAIS_PADRAO
 
