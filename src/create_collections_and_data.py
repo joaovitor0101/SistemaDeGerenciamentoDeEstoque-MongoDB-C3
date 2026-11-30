@@ -21,103 +21,38 @@ from conexion.oracle_queries import ConexaoOracle
 
 COLECOES = ("fornecedor", "produto", "compra", "item_compra")
 
-# Carga inicial padrão caso o banco Oracle não esteja ativo no momento
+# Carga reserva usada somente quando o Oracle nao esta acessivel.
+# Espelha exatamente sql/inserting_samples_estoque.sql, para que o MongoDB
+# fique com os mesmos dados nos dois cenarios (migracao real ou reserva).
 DADOS_INICIAIS_PADRAO = {
     "fornecedor": [
-        {
-            "id_fornecedor": 1,
-            "nome": "Tech Distribuidora LTDA",
-            "cnpj": "12345678000190",
-            "telefone": "2733221100",
-            "email": "contato@techdist.com.br",
-        },
-        {
-            "id_fornecedor": 2,
-            "nome": "Suprimentos Brasil S/A",
-            "cnpj": "98765432000155",
-            "telefone": "1140028922",
-            "email": "vendas@suprimentosbr.com.br",
-        },
-        {
-            "id_fornecedor": 3,
-            "nome": "Alfa Componentes Eletronicos",
-            "cnpj": "45678912000133",
-            "telefone": "27998887766",
-            "email": "comercial@alfacomp.com.br",
-        },
-        {
-            "id_fornecedor": 4,
-            "nome": "Logistica e Atacado Vitoria",
-            "cnpj": "33445566000177",
-            "telefone": "2732004500",
-            "email": "atendimento@atacadovix.com.br",
-        },
+        {"id_fornecedor": 1, "nome": "Distribuidora Alfa Ltda", "cnpj": "11222333000101",
+         "telefone": "2733331001", "email": "contato@alfa.com.br"},
+        {"id_fornecedor": 2, "nome": "Suprimentos Beta S.A.", "cnpj": "44555666000102",
+         "telefone": "1140028922", "email": "vendas@beta.com.br"},
+        {"id_fornecedor": 3, "nome": "Atacado Gama Comercio", "cnpj": "77888999000103",
+         "telefone": "2132225050", "email": "comercial@gama.com.br"},
     ],
     "produto": [
-        {
-            "id_produto": 1,
-            "nome": "Mouse Optico USB",
-            "descricao": "Mouse 1200 DPI com fio",
-            "preco_venda": 45.90,
-            "estoque_atual": 35,
-            "estoque_minimo": 10,
-        },
-        {
-            "id_produto": 2,
-            "nome": "Teclado Mecanico ABNT2",
-            "descricao": "Teclado switch brown",
-            "preco_venda": 249.90,
-            "estoque_atual": 4,
-            "estoque_minimo": 8,
-        },
-        {
-            "id_produto": 3,
-            "nome": "Monitor LED 24 Polegadas",
-            "descricao": "Monitor Full HD 75Hz HDMI",
-            "preco_venda": 789.00,
-            "estoque_atual": 12,
-            "estoque_minimo": 5,
-        },
-        {
-            "id_produto": 4,
-            "nome": "SSD NVMe 500GB",
-            "descricao": "Leitura 3500MB/s M.2",
-            "preco_venda": 329.90,
-            "estoque_atual": 3,
-            "estoque_minimo": 6,
-        },
-        {
-            "id_produto": 5,
-            "nome": "Cabo HDMI 2.0 2 Metros",
-            "descricao": "Cabo blindado 4K 60Hz",
-            "preco_venda": 29.90,
-            "estoque_atual": 50,
-            "estoque_minimo": 15,
-        },
-        {
-            "id_produto": 6,
-            "nome": "Headset USB com Microfone",
-            "descricao": "Headset corporativo",
-            "preco_venda": 139.90,
-            "estoque_atual": 2,
-            "estoque_minimo": 5,
-        },
+        {"id_produto": 1, "nome": "Teclado USB Padrao", "descricao": "Teclado ABNT2 com fio",
+         "preco_venda": 59.90, "estoque_atual": 20, "estoque_minimo": 10},
+        {"id_produto": 2, "nome": "Mouse Optico", "descricao": "Mouse USB 1200 DPI",
+         "preco_venda": 35.00, "estoque_atual": 5, "estoque_minimo": 10},
+        {"id_produto": 3, "nome": "Monitor LED 24", "descricao": "Monitor Full HD HDMI",
+         "preco_venda": 750.00, "estoque_atual": 8, "estoque_minimo": 5},
+        {"id_produto": 4, "nome": "Cabo HDMI 2m", "descricao": "Cabo de video alta velocidade",
+         "preco_venda": 25.00, "estoque_atual": 3, "estoque_minimo": 8},
     ],
     "compra": [
         {"id_compra": 1, "id_fornecedor": 1, "data_compra": "2026-10-10", "status": "CONCLUIDA"},
         {"id_compra": 2, "id_fornecedor": 2, "data_compra": "2026-10-15", "status": "CONCLUIDA"},
-        {"id_compra": 3, "id_fornecedor": 1, "data_compra": "2026-10-20", "status": "PENDENTE"},
-        {"id_compra": 4, "id_fornecedor": 3, "data_compra": "2026-10-25", "status": "CONCLUIDA"},
+        {"id_compra": 3, "id_fornecedor": 3, "data_compra": "2026-10-20", "status": "PENDENTE"},
     ],
     "item_compra": [
-        {"id_item": 1, "id_compra": 1, "id_produto": 1, "quantidade": 20, "preco_unitario": 22.50},
-        {"id_item": 2, "id_compra": 1, "id_produto": 5, "quantidade": 30, "preco_unitario": 12.00},
-        {"id_item": 3, "id_compra": 2, "id_produto": 3, "quantidade": 10, "preco_unitario": 520.00},
-        {"id_item": 4, "id_compra": 2, "id_produto": 2, "quantidade": 5, "preco_unitario": 150.00},
-        {"id_item": 5, "id_compra": 3, "id_produto": 4, "quantidade": 8, "preco_unitario": 210.00},
-        {"id_item": 6, "id_compra": 3, "id_produto": 6, "quantidade": 6, "preco_unitario": 85.00},
-        {"id_item": 7, "id_compra": 4, "id_produto": 1, "quantidade": 15, "preco_unitario": 21.00},
-        {"id_item": 8, "id_compra": 4, "id_produto": 4, "quantidade": 5, "preco_unitario": 205.00},
+        {"id_item": 1, "id_compra": 1, "id_produto": 1, "quantidade": 20, "preco_unitario": 35.00},
+        {"id_item": 2, "id_compra": 1, "id_produto": 2, "quantidade": 10, "preco_unitario": 18.00},
+        {"id_item": 3, "id_compra": 2, "id_produto": 3, "quantidade": 8, "preco_unitario": 520.00},
+        {"id_item": 4, "id_compra": 3, "id_produto": 4, "quantidade": 15, "preco_unitario": 12.00},
     ],
 }
 

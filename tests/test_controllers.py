@@ -465,10 +465,10 @@ class ControllersMongoTest(unittest.TestCase):
         for colecao, lista in DADOS_INICIAIS_PADRAO.items():
             docs = [_normalizar_documento(colecao, d) for d in lista]
             self.banco.db[colecao].insert_many(docs)
-        self.assertEqual(self.banco.contar_documentos("fornecedor"), 4)
-        self.assertEqual(self.banco.contar_documentos("produto"), 6)
-        self.assertEqual(self.banco.contar_documentos("compra"), 4)
-        self.assertEqual(self.banco.contar_documentos("item_compra"), 8)
+        self.assertEqual(self.banco.contar_documentos("fornecedor"), 3)
+        self.assertEqual(self.banco.contar_documentos("produto"), 4)
+        self.assertEqual(self.banco.contar_documentos("compra"), 3)
+        self.assertEqual(self.banco.contar_documentos("item_compra"), 4)
 
     def test_permissao_de_escrita(self):
         self.banco.permite_escrita = False
