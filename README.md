@@ -13,10 +13,6 @@ O projeto consiste em um sistema em terminal feito em **Python** integrado ao ba
 - João Vitor Gnocchi da Cunha
 - João Vitor Gera Bof
 
-## Vídeo de Demonstração
-
-Link do YouTube: [inserir link do vídeo aqui]
-
 ## Diagrama Relacional
 
 ![Diagrama Relacional](diagrams/diagrama_relacional.png)
